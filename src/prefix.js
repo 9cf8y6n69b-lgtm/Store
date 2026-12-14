@@ -73,7 +73,7 @@ def('addcoupon', ['اضافة_كوبون', 'acp'], 'admin', 'الكود النس
 });
 def('delcoupon', ['حذف_كوبون', 'dcp'], 'admin', 'الكود', async (m, a) => { db.prepare('DELETE FROM coupons WHERE code=?').run(String(a[0]).toUpperCase()); m.reply('تم حذف الكوبون.'); });
 
-const CFG = { ticket_category: 'raw', staff_role: 'role', customer_role: 'role', log_channel: 'channel', reviews_channel: 'channel', payment_info: 'text', currency: 'text' };
+const CFG = { ticket_category: 'raw', staff_role: 'role', customer_role: 'role', log_channel: 'channel', reviews_channel: 'channel', payment_info: 'text', currency: 'text', pause_max_days: 'text' };
 def('config', ['اعدادات', 'cfg'], 'admin', 'المفتاح القيمة', async (m, a) => {
   const t = CFG[a[0]];
   if (!t) return m.reply(`المفاتيح: ${Object.keys(CFG).map((k) => `\`${k}\``).join('، ')}\nمثال: \`${PREFIX}اعدادات staff_role @رتبة\``);
@@ -81,6 +81,15 @@ def('config', ['اعدادات', 'cfg'], 'admin', 'المفتاح القيمة',
   if (!v) return m.reply('حدد القيمة.');
   setSetting(a[0], v);
   m.reply(`تم حفظ ${a[0]}.`);
+});
+def('allsubs', ['كل_الاشتراكات', 'subs'], 'admin', '[نشط|موقوف|منتهي]', async (m, a) => {
+  const map = { نشط: 'active', موقوف: 'paused', منتهي: 'expired', active: 'active', paused: 'paused', expired: 'expired' };
+  m.reply(subs.listPayload(map[a[0]] || 'all'));
+});
+def('subcontrol', ['تحكم', 'sc'], 'admin', 'ايدي_العضو (أو منشن)', async (m, a) => {
+  const uid = (a[0] || '').match(/\d{17,20}/)?.[0];
+  if (!uid) return m.reply(`اكتب ايدي العضو. مثال: \`${PREFIX}تحكم 123456789012345678\``);
+  m.reply(subs.adminPayload(uid));
 });
 def('emojis', ['ايموجيات', 'em'], 'admin', '', async (m) => {
   const msg = await m.reply('جاري رفع الإيموجيات، ممكن ياخذ كم دقيقة...');
