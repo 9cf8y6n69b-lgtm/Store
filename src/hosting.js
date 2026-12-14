@@ -30,30 +30,38 @@ function ensurePort(sub) {
   return sub.port;
 }
 
-// يجهز ملفات البوت للعميل داخل data/bots/<id> ويكتب التوكن وايدي السيرفر
-async function deploy(sub, service, token) {
+// يكتب التوكن والسيرفر والبورت (وحالة البوت) داخل مجلد البوت
+function writeEnv(sub, token) {
+  fs.writeFileSync(path.join(sub.dir, '.env'), `TOKEN=${token}\nDISCORD_TOKEN=${token}\nBOT_TOKEN=${token}\nGUILD_ID=${sub.guild_id}\nPORT=${sub.port}\n`);
+  fs.writeFileSync(path.join(sub.dir, 'config.json'), JSON.stringify({ token, guildId: sub.guild_id, port: sub.port }, null, 2));
+  if (sub.status_json) fs.writeFileSync(path.join(sub.dir, '.norv-presence.json'), sub.status_json);
+}
+
+// يحفظ حالة البوت (يبث/يلعب...) ويطبقها بدون إعادة تشغيل
+function setPresence(sub, cfg) {
+  const json = JSON.stringify(cfg);
+  db.prepare('UPDATE subscriptions SET status_json=? WHERE id=?').run(json, sub.id);
+  if (sub.dir) fs.writeFileSync(path.join(sub.dir, '.norv-presence.json'), json);
+}
+
+// يجهز ملفات البوت للعميل داخل data/bots/<id>. keep=true يحدّث الملفات فوق القديمة بدون مسح بيانات العميل
+async function deploy(sub, service, token, keep = false) {
   ensurePort(sub);
   const dir = path.join('data', 'bots', String(sub.id));
-  fs.rmSync(dir, { recursive: true, force: true });
+  if (!keep) fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const src = service.file_path;
   if (!src || !fs.existsSync(src)) throw new Error('ملف البوت غير موجود لهذي الخدمة');
-  if (src.endsWith('.zip')) {
-    new AdmZip(src).extractAllTo(dir, true);
-  } else {
-    fs.copyFileSync(src, path.join(dir, 'index.js'));
-  }
+  if (src.endsWith('.zip')) new AdmZip(src).extractAllTo(dir, true);
+  else fs.copyFileSync(src, path.join(dir, 'index.js'));
   // لو الملف داخل مجلد واحد، نستخدم المجلد
   let root = dir;
-  const items = fs.readdirSync(dir);
+  const items = fs.readdirSync(dir).filter((x) => !x.startsWith('.') && x !== 'out.log');
   if (items.length === 1 && fs.statSync(path.join(dir, items[0])).isDirectory()) root = path.join(dir, items[0]);
-
-  fs.writeFileSync(path.join(root, '.env'), `TOKEN=${token}\nDISCORD_TOKEN=${token}\nBOT_TOKEN=${token}\nGUILD_ID=${sub.guild_id}\nPORT=${sub.port}\n`);
-  fs.writeFileSync(path.join(root, 'config.json'), JSON.stringify({ token, guildId: sub.guild_id, port: sub.port }, null, 2));
+  const fresh = db.prepare('SELECT * FROM subscriptions WHERE id=?').get(sub.id) || sub;
+  writeEnv({ ...fresh, dir: root, port: sub.port, guild_id: sub.guild_id }, token);
   if (fs.existsSync(path.join(root, 'package.json'))) {
-    await run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], {
-      cwd: root, timeout: 240000,
-    });
+    await run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: root, timeout: 240000 });
   }
   db.prepare('UPDATE subscriptions SET dir=? WHERE id=?').run(root, sub.id);
   return root;
@@ -75,15 +83,17 @@ function start(subId) {
   const out = fs.openSync(path.join(sub.dir, 'out.log'), 'a');
   const state = procs.get(subId) || { restarts: 0 };
   state.stopped = false;
-  const child = spawn(process.execPath, [entryOf(sub.dir)], {
+  const child = spawn(process.execPath, ['--require', path.resolve(__dirname, 'presence-preload.js'), entryOf(sub.dir)], {
     cwd: sub.dir,
     // نعطي البوت فقط المتغيرات اللي يحتاجها، بدون توكن بوت المتجر
-    env: { PATH: process.env.PATH, NODE_ENV: 'production', TOKEN: token, DISCORD_TOKEN: token, BOT_TOKEN: token, GUILD_ID: sub.guild_id, PORT: String(sub.port) },
+    env: { PATH: process.env.PATH, NODE_ENV: 'production', TOKEN: token, DISCORD_TOKEN: token, BOT_TOKEN: token, GUILD_ID: sub.guild_id, PORT: String(sub.port), NORV_PRESENCE_FILE: path.resolve(sub.dir, '.norv-presence.json') },
     stdio: ['ignore', out, out],
   });
   state.child = child;
   procs.set(subId, state);
+  db.prepare('UPDATE subscriptions SET last_start=? WHERE id=?').run(Date.now(), subId);
   child.on('exit', () => {
+    if (state.child !== child) return; // تم إيقافه أو استبداله بنسخة جديدة
     state.child = null;
     const cur = db.prepare('SELECT status FROM subscriptions WHERE id=?').get(subId);
     if (!state.stopped && cur?.status === 'active' && state.restarts < 5) {
@@ -103,6 +113,13 @@ function stop(subId) {
   s.child = null;
 }
 
+// إعادة تشغيل مع انتظار بسيط عشان البورت يتحرر
+async function restart(subId) {
+  stop(subId);
+  await new Promise((r) => setTimeout(r, 1500));
+  return start(subId);
+}
+
 const isRunning = (subId) => !!procs.get(subId)?.child;
 
 function remove(sub) {
@@ -114,4 +131,4 @@ function startAll() {
   for (const s of db.prepare("SELECT id FROM subscriptions WHERE status='active'").all()) start(s.id);
 }
 
-module.exports = { api, deploy, start, stop, isRunning, remove, startAll };
+module.exports = { api, deploy, writeEnv, setPresence, start, stop, restart, isRunning, remove, startAll };
