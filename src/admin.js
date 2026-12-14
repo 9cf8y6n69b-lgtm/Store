@@ -13,6 +13,12 @@ const data = new SlashCommandBuilder().setName('admin').setDescription('إدار
     .addChannelOption((o) => o.setName('channel').setDescription('القناة (الحالية افتراضياً)').addChannelTypes(ChannelType.GuildText)))
   .addSubcommand((s) => s.setName('subscription-panel').setDescription('إرسال لوحة التحكم بالاشتراكات')
     .addChannelOption((o) => o.setName('channel').setDescription('القناة (الحالية افتراضياً)').addChannelTypes(ChannelType.GuildText)))
+  .addSubcommand((s) => s.setName('subs-list').setDescription('عرض كل الاشتراكات')
+    .addStringOption((o) => o.setName('status').setDescription('الفلتر').addChoices(
+      { name: 'الكل', value: 'all' }, { name: 'نشط', value: 'active' }, { name: 'موقوف', value: 'paused' }, { name: 'منتهي', value: 'expired' })))
+  .addSubcommand((s) => s.setName('sub-control').setDescription('التحكم باشتراك عضو')
+    .addUserOption((o) => o.setName('member').setDescription('العضو'))
+    .addStringOption((o) => o.setName('id').setDescription('أو ايدي العضو')))
   .addSubcommand((s) => s.setName('emojis').setDescription('رفع كل الإيموجيات للسيرفر'))
   .addSubcommand((s) => s.setName('config').setDescription('إعدادات المتجر')
     .addChannelOption((o) => o.setName('ticket_category').setDescription('كاتيجوري التذاكر').addChannelTypes(ChannelType.GuildCategory))
@@ -77,6 +83,13 @@ async function run(i) {
       const ch = o.getChannel('channel') || i.channel;
       await ch.send(subs.panelPayload());
       return say(`تم إرسال اللوحة في ${ch}`);
+    }
+    case 'subs-list':
+      return say(subs.listPayload(o.getString('status') || 'all'));
+    case 'sub-control': {
+      const uid = o.getUser('member')?.id || (o.getString('id') || '').match(/\d{17,20}/)?.[0];
+      if (!uid) return say('حدد العضو أو اكتب ايديه.');
+      return say(subs.adminPayload(uid));
     }
     case 'emojis': {
       await say('جاري رفع الإيموجيات، ممكن ياخذ كم دقيقة...');
