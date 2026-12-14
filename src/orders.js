@@ -18,9 +18,9 @@ function summary(order) {
   return {
     embeds: [e],
     components: [row(
-      btn(`od:coupon:${order.id}`, 'كوبون خصم', S.Primary, 'discount'),
-      btn(`od:confirm:${order.id}`, 'تأكيد الطلب', S.Success, 'check'),
-      btn(`od:cancel:${order.id}`, 'إلغاء', S.Danger, 'x_circle'),
+      btn(`od:coupon:${order.id}`, 'كوبون خصم', S.Secondary, 'discount'),
+      btn(`od:confirm:${order.id}`, 'تأكيد الطلب', S.Secondary, 'check'),
+      btn(`od:cancel:${order.id}`, 'إلغاء', S.Secondary, 'x_circle'),
     )],
   };
 }
@@ -88,7 +88,7 @@ async function handle(i, [action, arg]) {
       await i.channel.send({
         content: staff ? `<@&${staff}>` : undefined,
         embeds: [embed(`${E('card')} الدفع للطلب #${order.id}`, `المبلغ المطلوب: **${money(order.total)}**\n\n${info}\n\nبعد التحويل أرسل الإيصال هنا وانتظر تأكيد الإدارة.`)],
-        components: [row(btn(`od:paid:${order.id}`, 'تأكيد الدفع', S.Success, 'check_circle'))],
+        components: [row(btn(`od:paid:${order.id}`, 'تأكيد الدفع', S.Secondary, 'check_circle'))],
       });
       return log(i.client, embed('طلب جديد', `#${order.id} من <@${order.user_id}> بمبلغ ${money(order.total)}`));
     }
@@ -111,14 +111,14 @@ async function handle(i, [action, arg]) {
         return i.channel.send({
           content: `<@${order.user_id}>`,
           embeds: [embed(`${E('check_circle')} تم تأكيد الدفع`, 'اضغط الزر وحط توكن البوت وايدي السيرفر، وراح نتحقق ونشغل البوت لك على الاستضافة.')],
-          components: [row(btn(`sb:setup:${order.id}`, 'إعداد البوت', S.Primary, 'key'))],
+          components: [row(btn(`sb:setup:${order.id}`, 'إعداد البوت', S.Secondary, 'key'))],
         });
       }
       db.prepare("UPDATE orders SET status='in_progress' WHERE id=?").run(order.id);
       return i.channel.send({
         content: `<@${order.user_id}>`,
         embeds: [embed(`${E('check_circle')} تم تأكيد الدفع`, 'بدأنا بتنفيذ طلبك، وراحت تتواصل معك الإدارة بالتفاصيل.')],
-        components: [row(btn(`od:done:${order.id}`, 'تم التسليم', S.Success, 'package'))],
+        components: [row(btn(`od:done:${order.id}`, 'تم التسليم', S.Secondary, 'package'))],
       });
     }
     case 'done': {

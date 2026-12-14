@@ -51,10 +51,10 @@ async function welcome(channel, user, type = 'order') {
     content: `<@${user.id}> ${staff ? `<@&${staff}>` : ''}`,
     embeds: [embed(`${E(t.emoji)} ${t.label}`, `أهلاً فيك في Norv Store\n${t.text}`).setThumbnail('attachment://logo.png')],
     components: [row(
-      btn('tk:close', 'اغلاق', S.Danger, 'x_circle'),
-      btn('tk:rename', 'تسمية', S.Primary, 'tag'),
-      btn('tk:call', 'استدعاء العضو', S.Primary, 'bell'),
-      btn('od:start', 'طلب', S.Success, 'cart'),
+      btn('tk:close', 'اغلاق', S.Secondary, 'x_circle'),
+      btn('tk:rename', 'تسمية', S.Secondary, 'tag'),
+      btn('tk:call', 'استدعاء العضو', S.Secondary, 'bell'),
+      btn('od:start', 'طلب', S.Secondary, 'cart'),
     )],
     files: [asset('logo.png')],
   });

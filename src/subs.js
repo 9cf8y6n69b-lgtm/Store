@@ -27,20 +27,20 @@ function panel(sub) {
     embeds: [e],
     files: [asset('subscription_banner.png')],
     components: [
-      row(btn(`sb:name:${sub.id}`, 'تغيير الاسم', S.Primary, 'tag').setDisabled(expired),
-          btn(`sb:avatar:${sub.id}`, 'تغيير الصورة', S.Primary, 'images').setDisabled(expired)),
+      row(btn(`sb:name:${sub.id}`, 'تغيير الاسم', S.Secondary, 'tag').setDisabled(expired),
+          btn(`sb:avatar:${sub.id}`, 'تغيير الصورة', S.Secondary, 'images').setDisabled(expired)),
       row(sub.status === 'paused'
-            ? btn(`sb:resume:${sub.id}`, 'تشغيل', S.Success, 'speed')
-            : btn(`sb:pause:${sub.id}`, 'إيقاف مؤقت', S.Primary, 'clock').setDisabled(expired),
-          btn(`sb:renew:${sub.id}`, 'تجديد', S.Success, 'renew'),
-          btn(`sb:delete:${sub.id}`, 'حذف', S.Danger, 'trash')),
+            ? btn(`sb:resume:${sub.id}`, 'تشغيل', S.Secondary, 'speed')
+            : btn(`sb:pause:${sub.id}`, 'إيقاف مؤقت', S.Secondary, 'clock').setDisabled(expired),
+          btn(`sb:renew:${sub.id}`, 'تجديد', S.Secondary, 'renew'),
+          btn(`sb:delete:${sub.id}`, 'حذف', S.Secondary, 'trash')),
     ],
   };
 }
 
 // لوحة عامة: صورة + زر، والعضو يضغط ويظهر له اشتراكه (أو ما عندك اشتراك)
 function panelPayload() {
-  return { files: [asset('subscription_banner.png')], components: [row(btn('sb:open', 'التحكم باشتراكك', S.Primary, 'settings'))] };
+  return { files: [asset('subscription_banner.png')], components: [row(btn('sb:open', 'التحكم باشتراكك', S.Secondary, 'settings'))] };
 }
 
 async function command(i) {
@@ -161,7 +161,7 @@ async function handle(i, [action, arg]) {
       return i.update({
         embeds: [embed(`${E('warning')} تأكيد الحذف`, 'راح يتم حذف بوتك وملفاته نهائياً ولا يمكن التراجع. متأكد؟')],
         files: [],
-        components: [row(btn(`sb:delok:${sub.id}`, 'نعم، احذف', S.Danger, 'trash'), btn(`sb:back:${sub.id}`, 'رجوع', S.Primary, 'undo'))],
+        components: [row(btn(`sb:delok:${sub.id}`, 'نعم، احذف', S.Secondary, 'trash'), btn(`sb:back:${sub.id}`, 'رجوع', S.Secondary, 'undo'))],
       });
     case 'delok':
       hosting.remove(sub);
