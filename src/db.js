@@ -42,5 +42,6 @@ const setSetting = (k, v) =>
   db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(k, String(v));
 
 try { db.exec('ALTER TABLE tickets ADD COLUMN type TEXT'); } catch {}
+try { db.exec('ALTER TABLE subscriptions ADD COLUMN port INTEGER'); } catch {}
 
 module.exports = { db, encrypt, decrypt, getSetting, setSetting };
