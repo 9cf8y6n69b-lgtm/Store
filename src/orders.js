@@ -5,6 +5,9 @@ const E = require('./emojis');
 
 const svcOf = (id) => db.prepare('SELECT s.*, c.name AS cat FROM services s LEFT JOIN categories c ON c.id=s.category_id WHERE s.id=?').get(id);
 
+// خدمات قسمها غير موجود أو فاضي: تظهر تحت قسم "أخرى" بدل ما تختفي
+const ORPHANS = 'SELECT * FROM services WHERE active=1 AND (category_id IS NULL OR category_id NOT IN (SELECT id FROM categories)) LIMIT 25';
+
 function summary(order) {
   const s = svcOf(order.service_id);
   const e = embed(`${E('receipt')} ملخص الطلب #${order.id}`)
@@ -42,6 +45,7 @@ async function handle(i, [action, arg]) {
     case 'start': {
       if (!db.prepare('SELECT 1 FROM tickets WHERE channel_id=?').get(i.channelId)) return reply(i, { content: 'استخدم الزر داخل تذكرة.' });
       const cats = db.prepare('SELECT c.* FROM categories c WHERE c.active=1 AND EXISTS (SELECT 1 FROM services s WHERE s.category_id=c.id AND s.active=1) LIMIT 25').all();
+      if (db.prepare(ORPHANS).get()) cats.push({ id: 0, name: 'أخرى' });
       if (!cats.length) return reply(i, { content: 'ما فيه خدمات متوفرة حالياً.' });
       return i.reply({
         embeds: [embed(`${E('store')} اختر القسم`)],
@@ -49,7 +53,7 @@ async function handle(i, [action, arg]) {
       });
     }
     case 'cat': {
-      const list = db.prepare('SELECT * FROM services WHERE category_id=? AND active=1 LIMIT 25').all(i.values[0]);
+      const list = i.values[0] === '0' ? db.prepare(ORPHANS).all() : db.prepare('SELECT * FROM services WHERE category_id=? AND active=1 LIMIT 25').all(i.values[0]);
       if (!list.length) return i.update({ content: 'القسم فاضي.', embeds: [], components: [] });
       return i.update({
         embeds: [embed(`${E('cart')} اختر الخدمة`)],
