@@ -43,5 +43,8 @@ const setSetting = (k, v) =>
 
 try { db.exec('ALTER TABLE tickets ADD COLUMN type TEXT'); } catch {}
 try { db.exec('ALTER TABLE subscriptions ADD COLUMN port INTEGER'); } catch {}
+try { db.exec('ALTER TABLE subscriptions ADD COLUMN last_start INTEGER'); } catch {}
+try { db.exec('ALTER TABLE subscriptions ADD COLUMN paused_at INTEGER'); } catch {}
+try { db.exec('ALTER TABLE subscriptions ADD COLUMN status_json TEXT'); } catch {}
 
 module.exports = { db, encrypt, decrypt, getSetting, setSetting };
