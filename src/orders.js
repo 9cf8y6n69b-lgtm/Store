@@ -1,6 +1,6 @@
 const { ButtonStyle: S, StringSelectMenuBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
 const { db, getSetting } = require('./db');
-const { embed, isStaff, money, btn, row, log, reply } = require('./utils');
+const { embed, isStaff, money, btn, row, log, reply, emo } = require('./utils');
 const E = require('./emojis');
 
 const svcOf = (id) => db.prepare('SELECT s.*, c.name AS cat FROM services s LEFT JOIN categories c ON c.id=s.category_id WHERE s.id=?').get(id);
@@ -45,7 +45,7 @@ async function handle(i, [action, arg]) {
       if (!cats.length) return reply(i, { content: 'ما فيه خدمات متوفرة حالياً.' });
       return i.reply({
         embeds: [embed(`${E('store')} اختر القسم`)],
-        components: [row(new StringSelectMenuBuilder().setCustomId('od:cat').setPlaceholder('اختر القسم').addOptions(cats.map((c) => ({ label: c.name, value: String(c.id), emoji: E('package') }))))],
+        components: [row(new StringSelectMenuBuilder().setCustomId('od:cat').setPlaceholder('اختر القسم').addOptions(cats.map((c) => ({ label: c.name, value: String(c.id), emoji: emo('package') }))))],
       });
     }
     case 'cat': {
@@ -54,7 +54,7 @@ async function handle(i, [action, arg]) {
       return i.update({
         embeds: [embed(`${E('cart')} اختر الخدمة`)],
         components: [row(new StringSelectMenuBuilder().setCustomId('od:svc').setPlaceholder('اختر الخدمة').addOptions(list.map((s) => ({
-          label: s.name.slice(0, 100), value: String(s.id), description: `${money(s.price)} • ${s.duration_days} يوم${s.description ? ' • ' + s.description : ''}`.slice(0, 100), emoji: E('bot'),
+          label: s.name.slice(0, 100), value: String(s.id), description: `${money(s.price)} • ${s.duration_days} يوم${s.description ? ' • ' + s.description : ''}`.slice(0, 100), emoji: emo('bot'),
         }))))],
       });
     }
