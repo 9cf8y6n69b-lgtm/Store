@@ -1,4 +1,4 @@
-const { EmbedBuilder, PermissionFlagsBits, ButtonBuilder, ActionRowBuilder, AttachmentBuilder } = require('discord.js');
+const { EmbedBuilder, PermissionFlagsBits, ButtonBuilder, ActionRowBuilder, AttachmentBuilder, parseEmoji } = require('discord.js');
 const { getSetting } = require('./db');
 const E = require('./emojis');
 
@@ -19,6 +19,11 @@ const btn = (id, label, style, emoji) => {
   if (emoji) b.setEmoji(E(emoji));
   return b;
 };
+// إيموجي بصيغة كائن، مطلوب داخل خيارات القوائم
+const emo = (name) => {
+  const p = parseEmoji(E(name));
+  return p?.id ? { id: p.id, name: p.name, animated: !!p.animated } : { name: p?.name || '▫️' };
+};
 const row = (...c) => new ActionRowBuilder().addComponents(...c);
 const asset = (name) => new AttachmentBuilder(`assets/${name}`, { name });
 const log = async (client, e) => {
@@ -29,4 +34,4 @@ const log = async (client, e) => {
 };
 const reply = (i, o) => (i.deferred || i.replied ? i.followUp({ ...o, ephemeral: true }) : i.reply({ ...o, ephemeral: true }));
 
-module.exports = { embed, isStaff, money, btn, row, asset, log, reply, COLOR };
+module.exports = { emo, embed, isStaff, money, btn, row, asset, log, reply, COLOR };
