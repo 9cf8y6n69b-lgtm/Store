@@ -52,13 +52,14 @@ def('addservice', ['اضافة_خدمة', 'as'], 'admin', 'رقم_القسم ا�
   const r = db.prepare('INSERT INTO services(category_id,name,description,price,duration_days,file_path) VALUES(?,?,?,?,?,?)').run(cat, name, desc || null, price, days, fp);
   m.reply(`تم إضافة الخدمة (رقم ${r.lastInsertRowid})${fp ? ' مع ملف البوت' : ''}.`);
 });
-def('editservice', ['تعديل_خدمة', 'es'], 'admin', 'رقم الحقل(name/price/days/desc/file) القيمة', async (m, a) => {
-  const cols = { name: 'name', price: 'price', days: 'duration_days', desc: 'description', file: 'file_path' };
+def('editservice', ['تعديل_خدمة', 'es'], 'admin', 'رقم الحقل(name/price/days/desc/file/category) القيمة', async (m, a) => {
+  const cols = { name: 'name', price: 'price', days: 'duration_days', desc: 'description', file: 'file_path', category: 'category_id' };
   const col = cols[a[0 + 1]];
-  if (!db.prepare('SELECT 1 FROM services WHERE id=?').get(a[0]) || !col) return m.reply(`الصيغة: \`${PREFIX}تعديل_خدمة رقم name|price|days|desc|file القيمة\``);
+  if (!db.prepare('SELECT 1 FROM services WHERE id=?').get(a[0]) || !col) return m.reply(`الصيغة: \`${PREFIX}تعديل_خدمة رقم name|price|days|desc|file|category القيمة\``);
   let v = a.slice(2).join(' ');
   if (col === 'file_path') { const att = m.attachments.first(); if (!att) return m.reply('أرفق الملف.'); try { v = await admin.saveFile(att); } catch (e) { return m.reply(e.message); } }
-  if (['price', 'duration_days'].includes(col) && num(v) === null) return m.reply('القيمة لازم تكون رقم.');
+  if (['price', 'duration_days', 'category_id'].includes(col) && num(v) === null) return m.reply('القيمة لازم تكون رقم.');
+  if (col === 'category_id' && !db.prepare('SELECT 1 FROM categories WHERE id=?').get(v)) return m.reply(`القسم غير موجود، شوف الأرقام بـ ${PREFIX}اقسام`);
   db.prepare(`UPDATE services SET ${col}=? WHERE id=?`).run(v, a[0]);
   m.reply('تم التعديل.');
 });
