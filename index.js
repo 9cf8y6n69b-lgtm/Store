@@ -47,5 +47,9 @@ client.on(Events.InteractionCreate, async (i) => {
   }
 });
 
+// بورت بوت المتجر (للاستضافات اللي تطلب بورت أو فحص صحة)
+require('http').createServer((req, res) => { res.writeHead(200); res.end('Norv Store OK'); })
+  .listen(Number(process.env.PORT) || 3000, () => console.log(`Port ${Number(process.env.PORT) || 3000}`));
+
 process.on('SIGINT', () => process.exit(0));
 client.login(process.env.DISCORD_TOKEN);
