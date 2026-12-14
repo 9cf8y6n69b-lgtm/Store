@@ -14,8 +14,25 @@ const api = (p, token, opts = {}) =>
     headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
   });
 
+// بورت خاص لكل بوت مستضاف (يبدأ من BOTS_PORT_START، افتراضي 4000) ولا يتكرر ولا يتعارض مع بورت بوت المتجر
+function allocPort() {
+  const used = new Set(db.prepare("SELECT port FROM subscriptions WHERE port IS NOT NULL AND status!='deleted'").all().map((r) => r.port));
+  used.add(Number(process.env.PORT) || 3000);
+  let p = Number(process.env.BOTS_PORT_START) || 4000;
+  while (used.has(p)) p++;
+  return p;
+}
+function ensurePort(sub) {
+  if (!sub.port) {
+    sub.port = allocPort();
+    db.prepare('UPDATE subscriptions SET port=? WHERE id=?').run(sub.port, sub.id);
+  }
+  return sub.port;
+}
+
 // يجهز ملفات البوت للعميل داخل data/bots/<id> ويكتب التوكن وايدي السيرفر
 async function deploy(sub, service, token) {
+  ensurePort(sub);
   const dir = path.join('data', 'bots', String(sub.id));
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -31,8 +48,8 @@ async function deploy(sub, service, token) {
   const items = fs.readdirSync(dir);
   if (items.length === 1 && fs.statSync(path.join(dir, items[0])).isDirectory()) root = path.join(dir, items[0]);
 
-  fs.writeFileSync(path.join(root, '.env'), `TOKEN=${token}\nDISCORD_TOKEN=${token}\nBOT_TOKEN=${token}\nGUILD_ID=${sub.guild_id}\n`);
-  fs.writeFileSync(path.join(root, 'config.json'), JSON.stringify({ token, guildId: sub.guild_id }, null, 2));
+  fs.writeFileSync(path.join(root, '.env'), `TOKEN=${token}\nDISCORD_TOKEN=${token}\nBOT_TOKEN=${token}\nGUILD_ID=${sub.guild_id}\nPORT=${sub.port}\n`);
+  fs.writeFileSync(path.join(root, 'config.json'), JSON.stringify({ token, guildId: sub.guild_id, port: sub.port }, null, 2));
   if (fs.existsSync(path.join(root, 'package.json'))) {
     await run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], {
       cwd: root, timeout: 240000,
@@ -53,6 +70,7 @@ function entryOf(dir) {
 function start(subId) {
   const sub = db.prepare('SELECT * FROM subscriptions WHERE id=?').get(subId);
   if (!sub || !sub.dir || procs.get(subId)?.child) return false;
+  ensurePort(sub);
   const token = decrypt(sub.token_enc);
   const out = fs.openSync(path.join(sub.dir, 'out.log'), 'a');
   const state = procs.get(subId) || { restarts: 0 };
@@ -60,7 +78,7 @@ function start(subId) {
   const child = spawn(process.execPath, [entryOf(sub.dir)], {
     cwd: sub.dir,
     // نعطي البوت فقط المتغيرات اللي يحتاجها، بدون توكن بوت المتجر
-    env: { PATH: process.env.PATH, NODE_ENV: 'production', TOKEN: token, DISCORD_TOKEN: token, BOT_TOKEN: token, GUILD_ID: sub.guild_id },
+    env: { PATH: process.env.PATH, NODE_ENV: 'production', TOKEN: token, DISCORD_TOKEN: token, BOT_TOKEN: token, GUILD_ID: sub.guild_id, PORT: String(sub.port) },
     stdio: ['ignore', out, out],
   });
   state.child = child;
