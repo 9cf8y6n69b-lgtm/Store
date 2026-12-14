@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, StringSelectMenuBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
 const { getSetting } = require('./db');
-const { embed, isStaff, row, reply } = require('./utils');
+const { embed, isStaff, row, reply, emo } = require('./utils');
 const E = require('./emojis');
 
 const data = new SlashCommandBuilder().setName('rate').setDescription('طلب تقييم من عضو (للإدارة)')
@@ -15,7 +15,7 @@ function prompt(channel, memberId, staffId) {
     content: `<@${memberId}>`,
     embeds: [embed(`${E('rating')} قيّم تجربتك`, 'كم نجمة تعطي خدمتنا؟ بعد الاختيار تقدر تكتب رأيك إذا حبيت.')],
     components: [row(new StringSelectMenuBuilder().setCustomId(`rv:stars:${memberId}:${staffId}`).setPlaceholder('اختر عدد النجوم').addOptions(
-      [5, 4, 3, 2, 1].map((n) => ({ label: `${n} - ${LABELS[n]}`, value: String(n), emoji: E('star') })),
+      [5, 4, 3, 2, 1].map((n) => ({ label: `${n} - ${LABELS[n]}`, value: String(n), emoji: emo('star') })),
     ))],
   });
 }
