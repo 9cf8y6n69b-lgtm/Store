@@ -1,11 +1,12 @@
 const { ChannelType, PermissionFlagsBits: P, ButtonStyle: S, StringSelectMenuBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
 const { db, getSetting } = require('./db');
-const { embed, isStaff, btn, row, asset, log, reply } = require('./utils');
+const { embed, isStaff, btn, row, asset, log, reply, emo } = require('./utils');
 const E = require('./emojis');
 
 const TYPES = {
   order: { label: 'طلب جديد', desc: 'طلب بوت او خدمه', emoji: 'order_new', prefix: 'طلب', text: 'اضغط **طلب** عشان تختار الخدمة اللي تبيها.' },
   issue: { label: 'مشكلة فنية', desc: 'مشاكل واجهتك من احد الخدمات', emoji: 'tech_issue', prefix: 'مشكلة', text: 'اشرح مشكلتك بالتفصيل وأرفق صور إذا تقدر، وراح تتواصل معك الإدارة.' },
+  renew: { label: 'تجديد اشتراك', desc: 'تجديد اشتراك بوتك', emoji: 'renew', prefix: 'تجديد', text: 'اختر الاشتراك اللي تبي تجدده من القائمة تحت.' },
   ask: { label: 'استفسار', desc: 'استفسار عن خدمه', emoji: 'inquiry', prefix: 'استفسار', text: 'اكتب استفسارك وراح تتواصل معك الإدارة.' },
 };
 
@@ -13,7 +14,7 @@ const TYPES = {
 function panelPayload() {
   return {
     components: [row(new StringSelectMenuBuilder().setCustomId('tk:open').setPlaceholder('اختر نوع التذكرة').addOptions(
-      Object.entries(TYPES).map(([value, t]) => ({ label: t.label, description: t.desc, value, emoji: E(t.emoji) })),
+      Object.entries(TYPES).map(([value, t]) => ({ label: t.label, description: t.desc, value, emoji: emo(t.emoji) })),
     ))],
     files: [asset('ticket_banner.png')],
   };
@@ -54,10 +55,20 @@ async function welcome(channel, user, type = 'order') {
       btn('tk:close', 'اغلاق', S.Secondary, 'x_circle'),
       btn('tk:rename', 'تسمية', S.Secondary, 'tag'),
       btn('tk:call', 'استدعاء العضو', S.Secondary, 'bell'),
-      btn('od:start', 'طلب', S.Secondary, 'cart'),
+      ...(type === 'renew' ? [] : [btn('od:start', 'طلب', S.Secondary, 'cart')]),
     )],
     files: [asset('logo.png')],
   });
+  if (type === 'renew') {
+    const list = db.prepare("SELECT * FROM subscriptions WHERE user_id=? AND status!='deleted'").all(user.id);
+    if (!list.length) return channel.send('ماعندك اشتراك للتجديد.');
+    await channel.send({
+      content: `<@${user.id}>`,
+      components: [row(new StringSelectMenuBuilder().setCustomId('sb:renewpick').setPlaceholder('اختر الاشتراك').addOptions(
+        list.slice(0, 25).map((s) => ({ label: `#${s.id} ${s.bot_name || 'بوت'}`, value: String(s.id), description: `ينتهي ${new Date(s.expires_at).toLocaleDateString('en-GB')}` })),
+      ))],
+    });
+  }
 }
 
 async function handle(i, [action]) {
