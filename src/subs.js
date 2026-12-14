@@ -21,6 +21,7 @@ function panel(sub) {
       { name: 'الحالة', value: `${STATUS[sub.status] || sub.status}${sub.status === 'active' ? (running ? ' (يعمل)' : ' (يبدأ...)') : ''}`, inline: true },
       { name: 'ينتهي', value: `<t:${Math.floor(sub.expires_at / 1000)}:R>`, inline: true },
       { name: 'السيرفر', value: `\`${sub.guild_id}\``, inline: true },
+      { name: 'البورت', value: `\`${sub.port || '-'}\``, inline: true },
     );
   const expired = sub.status === 'expired';
   return {
@@ -119,12 +120,17 @@ async function handle(i, [action, arg]) {
   if (action === 'open') return command(i);
   if (action === 'setup') return setup(i, db.prepare('SELECT * FROM orders WHERE id=?').get(arg));
   if (action === 'setupModal') return setupSubmit(i, db.prepare('SELECT * FROM orders WHERE id=?').get(arg));
-  const id = action === 'pick' ? i.values[0] : arg;
+  const id = ['pick', 'renewpick'].includes(action) ? i.values[0] : arg;
   const sub = getSub(id);
   if (!sub || sub.user_id !== i.user.id || sub.status === 'deleted') return reply(i, { content: 'الاشتراك غير موجود.' });
 
   switch (action) {
     case 'pick': case 'back': return i.update(panel(sub));
+    case 'renewpick': {
+      if (!db.prepare('SELECT 1 FROM services WHERE id=? AND active=1').get(sub.service_id)) return reply(i, { content: 'هذي الخدمة ما عادت متوفرة، تواصل مع الإدارة.' });
+      const o = orders.newOrder({ userId: i.user.id, serviceId: sub.service_id, channelId: i.channelId, kind: 'renew', subId: sub.id });
+      return i.update({ content: '', ...orders.summary(o) });
+    }
     case 'name':
       return i.showModal(new ModalBuilder().setCustomId(`sb:nameModal:${sub.id}`).setTitle('تغيير اسم البوت').addComponents(input('v', 'الاسم الجديد')));
     case 'avatar':
