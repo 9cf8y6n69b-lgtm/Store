@@ -39,6 +39,7 @@ const data = new SlashCommandBuilder().setName('admin').setDescription('إدار
     .addNumberOption((o) => o.setName('price').setDescription('السعر'))
     .addIntegerOption((o) => o.setName('days').setDescription('المدة بالأيام'))
     .addStringOption((o) => o.setName('description').setDescription('الوصف'))
+    .addStringOption((o) => o.setName('category').setDescription('نقل الخدمة لقسم').setAutocomplete(true))
     .addAttachmentOption((o) => o.setName('file').setDescription('ملف بوت جديد')))
   .addSubcommand((s) => s.setName('service-remove').setDescription('حذف خدمة')
     .addStringOption((o) => o.setName('service').setDescription('الخدمة').setAutocomplete(true).setRequired(true)))
@@ -101,6 +102,7 @@ async function run(i) {
       return say('تم حذف القسم وخدماته.');
     }
     case 'service-add': {
+      if (!db.prepare('SELECT 1 FROM categories WHERE id=?').get(o.getString('category'))) return say('اختر القسم من القائمة المقترحة، وما تكتبه بنفسك. إذا ما فيه أقسام أضف قسم أول بـ category-add.');
       const file = o.getAttachment('file');
       const fp = file ? await saveFile(file).catch((e) => ({ err: e.message })) : null;
       if (fp?.err) return say(fp.err);
@@ -113,7 +115,7 @@ async function run(i) {
       const file = o.getAttachment('file');
       const fp = file ? await saveFile(file).catch((e) => ({ err: e.message })) : null;
       if (fp?.err) return say(fp.err);
-      const cols = { name: o.getString('name'), price: o.getNumber('price'), duration_days: o.getInteger('days'), description: o.getString('description'), file_path: fp };
+      const cols = { name: o.getString('name'), price: o.getNumber('price'), duration_days: o.getInteger('days'), description: o.getString('description'), file_path: fp, category_id: o.getString('category') };
       for (const [k, v] of Object.entries(cols)) if (v !== null && v !== undefined) db.prepare(`UPDATE services SET ${k}=? WHERE id=?`).run(v, id);
       return say('تم التعديل.');
     }
